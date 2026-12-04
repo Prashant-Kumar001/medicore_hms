@@ -1,0 +1,43 @@
+# Usage:
+#   cp .env.example .env   # then set the two JWT secrets
+#   docker compose up --build
+#   docker compose exec api node src/seed/seed.js     # optional demo data (needs ALLOW_PROD_SEED=true)
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      MONGO_URI: mongodb://mongo:27017/medicore_hms
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:8080}
+      HOSPITAL_TZ_OFFSET_MINUTES: ${HOSPITAL_TZ_OFFSET_MINUTES:-330}
+      ALLOW_PROD_SEED: ${ALLOW_PROD_SEED:-false}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+
+  web:
+    build: ./client
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  mongo-data:

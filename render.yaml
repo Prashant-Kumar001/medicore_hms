@@ -1,0 +1,30 @@
+# Render Blueprint for the MediCore API.  Place this file at the ROOT of your Git repository.
+# The database is NOT created here: Render has no managed MongoDB, so use MongoDB Atlas (free M0)
+# and paste its connection string when Render asks for MONGO_URI.
+services:
+  - type: web
+    name: medicore-api
+    runtime: node
+    rootDir: server
+    plan: free                 # free instances sleep after ~15 min idle; first request then takes ~30-60 s
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false            # you enter this in the Render dashboard (Atlas connection string)
+      - key: JWT_ACCESS_SECRET
+        generateValue: true    # Render generates a strong random value
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false            # your Vercel URL, e.g. https://medicore-hms.vercel.app (no trailing slash)
+      - key: TRUST_PROXY
+        value: "2"             # Vercel -> Render load balancer -> app
+      - key: HOSPITAL_TZ_OFFSET_MINUTES
+        value: "330"
